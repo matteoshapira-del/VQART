@@ -1,0 +1,14 @@
+{
+  "outputDirectory": "public",
+  "functions": {
+    "api/generate.js": {
+      "maxDuration": 300
+    },
+    "api/health.js": {
+      "maxDuration": 30
+    },
+    "api/cancel.js": {
+      "maxDuration": 30
+    }
+  }
+}

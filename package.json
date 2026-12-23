@@ -1,0 +1,7 @@
+{
+  "name": "vqart",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VQART — Interactive web darkroom for original 2021 VQGAN+CLIP and 2022 Stable Diffusion v1.1/v1.4"
+}

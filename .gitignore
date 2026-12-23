@@ -1,0 +1,24 @@
+# Python virtual environment and caches
+backend/.venv/
+backend/weights/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.local
+.env*.local
+
+# Vercel
+.vercel/
+
+# OS & logs
+.DS_Store
+*.log
+npm-debug.log*
+
+# Temporary verification artifacts
+test_outputs/

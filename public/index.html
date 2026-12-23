@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en" data-era="vqgan">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VQART — Early AI Art Darkroom (2021–2022)</title>
+  <meta
+    name="description"
+    content="Experiment with the original foundational AI image generators: VQGAN+CLIP (2021) and Stable Diffusion v1.1 / v1.4 (Aug 2022), in Text-to-Image and Image-to-Image modes."
+  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0d'/%3E%3Crect x='4' y='4' width='11' height='11' rx='1.5' fill='%23e8a849'/%3E%3Crect x='17' y='4' width='11' height='11' rx='1.5' fill='%23e8a849' fill-opacity='0.35'/%3E%3Crect x='4' y='17' width='11' height='11' rx='1.5' fill='%2358b4e8' fill-opacity='0.45'/%3E%3Crect x='17' y='17' width='11' height='11' rx='1.5' fill='%2358b4e8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Top Archival Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div>
+        <div class="brand-title">VQART</div>
+        <div class="brand-sub">Generative AI Darkroom · 2021–2022</div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="enginePill" class="engine-pill" type="button" title="Configure Mac backend connection">
+        <span class="status-dot" id="engineDot"></span>
+        <span id="engineLabel">Checking engine…</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Control Console -->
+    <aside class="console" aria-label="Generation Controls">
+      <!-- Model Era Selector -->
+      <section class="panel-section">
+        <div class="section-label">
+          <span>Engine</span>
+          <span class="era-badge" id="eraBadge">2021 · Latent Optimization</span>
+        </div>
+        <div class="model-cards" role="radiogroup" aria-label="Select AI model">
+          <button type="button" class="model-card active" data-model="vqgan" role="radio" aria-checked="true">
+            <div class="model-card-top">
+              <span class="model-name">VQGAN + CLIP</span>
+              <span class="model-year">2021</span>
+            </div>
+            <div class="model-meta">ImageNet f16 16384 · ViT-B/32</div>
+          </button>
+
+          <button type="button" class="model-card" data-model="sd-v1-1" role="radio" aria-checked="false">
+            <div class="model-card-top">
+              <span class="model-name">Stable Diffusion v1.1</span>
+              <span class="model-year">AUG ’22</span>
+            </div>
+            <div class="model-meta">First CompVis release · 512px</div>
+          </button>
+
+          <button type="button" class="model-card" data-model="sd-v1-4" role="radio" aria-checked="false">
+            <div class="model-card-top">
+              <span class="model-name">Stable Diffusion v1.4</span>
+              <span class="model-year">AUG ’22</span>
+            </div>
+            <div class="model-meta">First public checkpoint · 512px</div>
+          </button>
+        </div>
+
+        <p class="history-note" id="historyNote">
+          Esser et al. + OpenAI CLIP (Katherine Crowson loop). Optimizes a grid of discrete ImageNet codebook tokens step-by-step to maximize visual similarity to your prompt.
+        </p>
+      </section>
+
+      <!-- Mode Toggle -->
+      <section class="panel-section">
+        <div class="segmented" role="tablist" aria-label="Generation mode">
+          <button type="button" class="seg-btn active" data-mode="txt2img" role="tab" aria-selected="true">
+            Text → Image
+          </button>
+          <button type="button" class="seg-btn" data-mode="img2img" role="tab" aria-selected="false">
+            Image → Image
+          </button>
+        </div>
+      </section>
+
+      <!-- Prompt -->
+      <section class="panel-section">
+        <div class="section-label">
+          <label for="promptInput">Prompt</label>
+          <button type="button" class="text-btn" id="surpriseBtn">Random classic</button>
+        </div>
+        <textarea
+          id="promptInput"
+          class="prompt-input"
+          rows="4"
+          placeholder="A stained glass cathedral suspended in deep space | glowing amber dust:0.8 | photorealistic, trending on artstation"
+        >A stained glass cathedral floating above misty clouds | glowing amber light:0.8 | oil painting, surreal, hyperdetailed</textarea>
+        <div class="prompt-hint" id="promptHint">
+          Tip: Use <code>|</code> to blend prompts and <code>:weight</code> (e.g. <code>blurry:-0.5</code>) — classic 2021 VQGAN syntax.
+        </div>
+
+        <div class="presets" id="presetChips" aria-label="Curated prompt presets"></div>
+      </section>
+
+      <!-- Negative Prompt (SD only) -->
+      <section class="panel-section sd-only hidden" id="negativePromptSection">
+        <div class="section-label">
+          <label for="negativePromptInput">Negative Prompt</label>
+          <span class="subtle">Optional</span>
+        </div>
+        <input
+          id="negativePromptInput"
+          class="text-input"
+          type="text"
+          placeholder="blurry, distorted, low quality"
+        />
+      </section>
+
+      <!-- Starting Image (Img2Img only) -->
+      <section class="panel-section hidden" id="initImageSection">
+        <div class="section-label">
+          <span>Starting Point</span>
+          <div class="init-tabs">
+            <button type="button" class="mini-tab active" data-init-tab="upload">Upload</button>
+            <button type="button" class="mini-tab" data-init-tab="sketch">Sketch</button>
+          </div>
+        </div>
+
+        <!-- Upload dropzone -->
+        <div id="initUploadPane">
+          <label class="dropzone" id="dropzone" for="fileInput">
+            <input type="file" id="fileInput" accept="image/*" hidden />
+            <img id="initPreviewImg" class="init-preview hidden" alt="Starting image preview" />
+            <div class="dropzone-empty" id="dropzoneEmpty">
+              <div class="dropzone-icon">↑</div>
+              <div>Drop an image or click to browse</div>
+              <div class="subtle">Or use “Send to Img2Img” on any result</div>
+            </div>
+          </label>
+          <div class="init-actions">
+            <button type="button" class="chip-btn" id="clearInitBtn">Clear</button>
+            <button type="button" class="chip-btn" id="openSketchFromUpload">Draw sketch</button>
+          </div>
+        </div>
+
+        <!-- Built-in Quick Sketch Canvas -->
+        <div id="initSketchPane" class="hidden">
+          <canvas id="sketchCanvas" width="384" height="384" aria-label="Quick sketch starting image canvas"></canvas>
+          <div class="sketch-toolbar">
+            <div class="swatches" id="swatchGroup">
+              <button type="button" class="swatch active" data-color="#f4e6c8" style="background:#f4e6c8" title="Warm chalk"></button>
+              <button type="button" class="swatch" data-color="#e8a849" style="background:#e8a849" title="Amber"></button>
+              <button type="button" class="swatch" data-color="#58b4e8" style="background:#58b4e8" title="Cyan"></button>
+              <button type="button" class="swatch" data-color="#d95f43" style="background:#d95f43" title="Vermilion"></button>
+              <button type="button" class="swatch" data-color="#4e8a6b" style="background:#4e8a6b" title="Moss"></button>
+              <button type="button" class="swatch" data-color="#17171c" style="background:#17171c" title="Dark wash"></button>
+            </div>
+            <input type="range" id="brushSize" min="4" max="52" value="18" title="Brush size" />
+          </div>
+          <div class="starter-compositions">
+            <span class="subtle">Starters:</span>
+            <button type="button" class="chip-btn" data-starter="horizon">Horizon</button>
+            <button type="button" class="chip-btn" data-starter="silhouette">Silhouette</button>
+            <button type="button" class="chip-btn" data-starter="portal">Portal</button>
+            <button type="button" class="chip-btn" id="clearSketchBtn">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Parameters -->
+      <section class="panel-section params-section">
+        <div class="section-label">
+          <span>Parameters</span>
+          <button type="button" class="text-btn" id="resetParamsBtn">Defaults</button>
+        </div>
+
+        <div class="param-row">
+          <div class="param-label">
+            <label for="resolutionSelect">Resolution</label>
+            <span class="mono" id="resolutionVal">384 × 384</span>
+          </div>
+          <select id="resolutionSelect" class="select-input">
+            <option value="256">256 × 256 (Fast)</option>
+            <option value="384" selected>384 × 384 (Classic)</option>
+            <option value="512">512 × 512 (Detailed)</option>
+          </select>
+        </div>
+
+        <div class="param-row">
+          <div class="param-label">
+            <label for="stepsRange" id="stepsLabel">Iterations</label>
+            <span class="mono" id="stepsVal">150</span>
+          </div>
+          <input id="stepsRange" type="range" min="15" max="400" step="5" value="150" />
+        </div>
+
+        <!-- VQGAN-only controls -->
+        <div class="vqgan-only" id="vqganControls">
+          <div class="param-row">
+            <div class="param-label">
+              <label for="stepSizeRange">Step Size (LR)</label>
+              <span class="mono" id="stepSizeVal">0.12</span>
+            </div>
+            <input id="stepSizeRange" type="range" min="0.02" max="0.30" step="0.01" value="0.12" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-label">
+              <label for="cutnRange">CLIP Cutouts</label>
+              <span class="mono" id="cutnVal">32</span>
+            </div>
+            <input id="cutnRange" type="range" min="8" max="48" step="4" value="32" />
+          </div>
+
+          <div class="param-row img2img-only hidden" id="initWeightRow">
+            <div class="param-label">
+              <label for="initWeightRange">Init Anchor Weight</label>
+              <span class="mono" id="initWeightVal">0.50</span>
+            </div>
+            <input id="initWeightRange" type="range" min="0.0" max="2.5" step="0.05" value="0.50" />
+          </div>
+        </div>
+
+        <!-- SD-only controls -->
+        <div class="sd-only hidden" id="sdControls">
+          <div class="param-row">
+            <div class="param-label">
+              <label for="cfgRange">CFG Guidance Scale</label>
+              <span class="mono" id="cfgVal">7.5</span>
+            </div>
+            <input id="cfgRange" type="range" min="1.5" max="15.0" step="0.5" value="7.5" />
+          </div>
+
+          <div class="param-row img2img-only hidden" id="strengthRow">
+            <div class="param-label">
+              <label for="strengthRange">Denoising Strength</label>
+              <span class="mono" id="strengthVal">0.72</span>
+            </div>
+            <input id="strengthRange" type="range" min="0.15" max="0.98" step="0.01" value="0.72" />
+          </div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-label">
+            <label for="seedInput">Seed</label>
+            <button type="button" class="text-btn" id="randomSeedBtn">Shuffle</button>
+          </div>
+          <input id="seedInput" class="text-input mono" type="number" min="0" max="2147483647" value="42" />
+        </div>
+      </section>
+
+      <!-- Sticky Generate Bar -->
+      <div class="generate-bar">
+        <button id="generateBtn" class="btn-primary" type="button">
+          <span class="btn-label">Generate</span>
+          <span class="kbd">⌘↵</span>
+        </button>
+        <button id="cancelBtn" class="btn-secondary hidden" type="button">Stop</button>
+      </div>
+    </aside>
+
+    <!-- Right Darkroom Stage -->
+    <section class="stage-column" aria-label="Generation Stage">
+      <div class="stage-frame" id="stageFrame">
+        <!-- Empty Welcome State -->
+        <div class="stage-empty" id="stageEmpty">
+          <div class="empty-grid" aria-hidden="true"></div>
+          <h1>Where modern AI art began.</h1>
+          <p>
+            Choose an engine on the left, enter a prompt — or sketch a starting composition in Image → Image — and watch every optimization or denoising step develop live.
+          </p>
+          <div class="empty-badges">
+            <span>VQGAN + CLIP · 2021</span>
+            <span>Stable Diffusion v1.1 · Aug 2022</span>
+            <span>Stable Diffusion v1.4 · Aug 2022</span>
+          </div>
+        </div>
+
+        <!-- Active Output / Split Compare Container -->
+        <div class="canvas-viewport hidden" id="canvasViewport">
+          <img id="stageImage" class="stage-image" alt="Generated AI artwork" />
+
+          <!-- Img2Img Before/After Overlay -->
+          <div class="compare-layer hidden" id="compareLayer">
+            <img id="compareBeforeImg" class="compare-before" alt="Starting image before generation" />
+            <div class="compare-handle" id="compareHandle" aria-hidden="true">
+              <span>↔</span>
+            </div>
+            <input
+              type="range"
+              id="compareRange"
+              class="compare-range"
+              min="0"
+              max="100"
+              value="50"
+              aria-label="Compare before and after"
+            />
+            <span class="compare-tag tag-before">BEFORE</span>
+            <span class="compare-tag tag-after">AFTER</span>
+          </div>
+
+          <div class="stage-hud hidden" id="stageHud">
+            <span class="hud-dot"></span>
+            <span id="stageStatusText">Initializing…</span>
+            <span class="mono" id="stageTimer">0.0s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <!-- Stage Telemetry & Actions -->
+      <div class="stage-footer">
+        <div class="telemetry">
+          <span class="mono" id="telemetryStep">STEP — / —</span>
+          <span class="sep">·</span>
+          <span class="mono" id="telemetryLoss">LOSS —</span>
+          <span class="sep">·</span>
+          <span class="mono" id="telemetrySeed">SEED —</span>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" class="action-btn hidden" id="compareToggleBtn">Compare</button>
+          <button type="button" class="action-btn" id="sendToImg2ImgBtn" disabled>Send to Img2Img</button>
+          <button type="button" class="action-btn" id="copyRecipeBtn" disabled>Copy recipe</button>
+          <button type="button" class="action-btn" id="downloadBtn" disabled>Download PNG</button>
+        </div>
+      </div>
+
+      <!-- Evolution Timelapse Scrubber -->
+      <div class="timelapse-bar hidden" id="timelapseBar">
+        <button type="button" class="play-btn" id="timelapsePlayBtn" title="Play evolution timelapse">▶</button>
+        <input type="range" id="timelapseRange" min="0" max="0" value="0" aria-label="Scrub generation evolution frames" />
+        <span class="mono" id="timelapseLabel">Frame 0 / 0</span>
+      </div>
+
+      <!-- Local Filmstrip Archive -->
+      <section class="archive-section" aria-label="Session Archive">
+        <div class="archive-header">
+          <span class="section-label-plain">Filmstrip Archive <span class="subtle" id="archiveCount">(0)</span></span>
+          <button type="button" class="text-btn hidden" id="clearArchiveBtn">Clear all</button>
+        </div>
+        <div class="filmstrip" id="filmstrip">
+          <div class="filmstrip-empty">Generated images are saved locally in your browser.</div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Engine Connection Modal -->
+  <dialog id="engineModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <h2>Mac Inference Engine</h2>
+        <button type="submit" class="modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          VQART runs the genuine PyTorch models on your Mac’s Apple Silicon GPU and streams frames securely through a Cloudflare Tunnel.
+        </p>
+
+        <div class="diag-box" id="diagBox">
+          <div class="diag-row"><span>Status</span><strong id="diagStatus" class="mono">Checking…</strong></div>
+          <div class="diag-row"><span>Hardware</span><span id="diagDevice" class="mono">—</span></div>
+          <div class="diag-row"><span>VQGAN+CLIP (2021)</span><span id="diagVqgan" class="mono">—</span></div>
+          <div class="diag-row"><span>Stable Diffusion v1.1</span><span id="diagSd11" class="mono">—</span></div>
+          <div class="diag-row"><span>Stable Diffusion v1.4</span><span id="diagSd14" class="mono">—</span></div>
+        </div>
+
+        <label class="field-label" for="backendUrlInput">Backend URL Override</label>
+        <input
+          id="backendUrlInput"
+          class="text-input mono"
+          type="url"
+          placeholder="Leave blank for Vercel proxy (/api/*), or paste https://*.trycloudflare.com"
+        />
+        <div class="prompt-hint">
+          Saved in this browser only. Works instantly without redeploying Vercel.
+        </div>
+
+        <label class="field-label" for="apiKeyInput">Optional API Key (X-API-Key)</label>
+        <input
+          id="apiKeyInput"
+          class="text-input mono"
+          type="password"
+          placeholder="Only needed if BACKEND_SECRET is set on your Mac"
+        />
+
+        <div class="code-callout">
+          <div class="code-callout-top">
+            <span>Start your Mac host &amp; tunnel</span>
+            <button type="button" class="text-btn" id="copyStartCmdBtn">Copy</button>
+          </div>
+          <code>./start-mac-host.sh</code>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary-sm" id="resetEndpointBtn">Use default</button>
+        <button type="button" class="btn-primary-sm" id="saveEndpointBtn">Save &amp; Test</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
