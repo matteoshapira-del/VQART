@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "",
-  "installCommand": "",
-  "outputDirectory": "public",
+  "installCommand": "true",
+  "buildCommand": "mkdir -p dist && cp -R public/. dist/",
+  "outputDirectory": "dist",
   "functions": {
     "api/generate.js": {
       "maxDuration": 300
