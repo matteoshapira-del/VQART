@@ -612,6 +612,28 @@ function formatModelStatus(m) {
   return "Not downloaded";
 }
 
+function updateModelBadges(models) {
+  document.querySelectorAll("[data-model-status]").forEach((badge) => {
+    const id = badge.dataset.modelStatus;
+    const m = models?.[id];
+    if (!m) {
+      badge.classList.add("hidden");
+      return;
+    }
+    badge.classList.remove("hidden", "ready", "missing");
+    if (m.loaded) {
+      badge.textContent = "Loaded";
+      badge.classList.add("ready");
+    } else if (m.cached) {
+      badge.textContent = "Ready";
+      badge.classList.add("ready");
+    } else {
+      badge.textContent = "Not cached";
+      badge.classList.add("missing");
+    }
+  });
+}
+
 async function checkHealth() {
   try {
     const res = await fetch(buildApiUrl("/api/health"), {
@@ -625,13 +647,14 @@ async function checkHealth() {
     state.lastHealth = data;
     els.engineDot.className = "status-dot online";
     const devLabel = data.device ? data.device.toUpperCase() : "READY";
-    els.engineLabel.textContent = `${devLabel} · Online`;
-    els.diagStatus.textContent = "Connected";
+    els.engineLabel.textContent = data.busy ? `${devLabel} · Busy` : `${devLabel} · Online`;
+    els.diagStatus.textContent = data.busy ? "Connected (Generating)" : "Connected";
     els.diagStatus.style.color = "var(--ok)";
     els.diagDevice.textContent = `${devLabel} (${data.chip || "local"})`;
     els.diagVqgan.textContent = formatModelStatus(data.models?.vqgan);
     els.diagSd11.textContent = formatModelStatus(data.models?.["sd-v1-1"]);
     els.diagSd14.textContent = formatModelStatus(data.models?.["sd-v1-4"]);
+    updateModelBadges(data.models);
   } catch (err) {
     state.lastHealth = null;
     els.engineDot.className = "status-dot offline";
@@ -642,6 +665,7 @@ async function checkHealth() {
     els.diagVqgan.textContent = "—";
     els.diagSd11.textContent = "—";
     els.diagSd14.textContent = "—";
+    updateModelBadges(null);
   }
 }
 
@@ -833,7 +857,10 @@ async function startGeneration() {
       showToast("Generation cancelled.");
     } else {
       console.error("Generation error:", err);
-      showToast(err.message || "Failed to generate image.", 5000);
+      const errMsg = err.message || "Failed to generate image.";
+      showToast(errMsg, 8000);
+      els.stageStatusText.textContent = errMsg;
+      els.stageHud.classList.remove("hidden");
       if (state.frames.length > 0) {
         updateTimelapseUI();
         enableResultActions(true, Boolean(initImage));
@@ -847,7 +874,9 @@ async function startGeneration() {
     els.generateBtn.disabled = false;
     els.generateBtn.querySelector(".btn-label").textContent = "Generate";
     els.cancelBtn.classList.add("hidden");
-    els.stageHud.classList.add("hidden");
+    if (state.frames.length > 0) {
+      els.stageHud.classList.add("hidden");
+    }
   }
 }
 

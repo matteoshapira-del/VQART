@@ -134,10 +134,31 @@ class StableDiffusionRunner:
             repo_id = SD_MODELS[model_id]["repo_id"]
             local_only = _is_repo_cached(repo_id)
 
+            # Fail fast if uncached and Hugging Face is unreachable on this network
+            if not local_only:
+                import httpx
+
+                flag = "sd11" if model_id == "sd-v1-1" else "sd14"
+                try:
+                    resp = httpx.head(
+                        f"https://huggingface.co/api/models/{repo_id}",
+                        follow_redirects=True,
+                        timeout=4.0,
+                    )
+                    if resp.status_code >= 500:
+                        raise RuntimeError(f"HTTP {resp.status_code}")
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"{SD_MODELS[model_id]['name']} is not downloaded yet and "
+                        f"huggingface.co is unreachable on this Mac's network ({exc}). "
+                        f"Use VQGAN + CLIP (already cached & ready), or once DNS resolves "
+                        f"huggingface.co run: backend/.venv/bin/python backend/download_models.py --{flag}"
+                    ) from exc
+
             try:
                 pipe = StableDiffusionPipeline.from_pretrained(
                     repo_id,
-                    torch_dtype=torch.float32,
+                    dtype=torch.float32,
                     safety_checker=None,
                     requires_safety_checker=False,
                     local_files_only=local_only,

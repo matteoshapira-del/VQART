@@ -54,7 +54,10 @@
           <button type="button" class="model-card active" data-model="vqgan" role="radio" aria-checked="true">
             <div class="model-card-top">
               <span class="model-name">VQGAN + CLIP</span>
-              <span class="model-year">2021</span>
+              <span class="model-card-right">
+                <span class="model-status-tag hidden" data-model-status="vqgan"></span>
+                <span class="model-year">2021</span>
+              </span>
             </div>
             <div class="model-meta">ImageNet f16 16384 · ViT-B/32</div>
           </button>
@@ -62,7 +65,10 @@
           <button type="button" class="model-card" data-model="sd-v1-1" role="radio" aria-checked="false">
             <div class="model-card-top">
               <span class="model-name">Stable Diffusion v1.1</span>
-              <span class="model-year">AUG ’22</span>
+              <span class="model-card-right">
+                <span class="model-status-tag hidden" data-model-status="sd-v1-1"></span>
+                <span class="model-year">AUG ’22</span>
+              </span>
             </div>
             <div class="model-meta">First CompVis release · 512px</div>
           </button>
@@ -70,7 +76,10 @@
           <button type="button" class="model-card" data-model="sd-v1-4" role="radio" aria-checked="false">
             <div class="model-card-top">
               <span class="model-name">Stable Diffusion v1.4</span>
-              <span class="model-year">AUG ’22</span>
+              <span class="model-card-right">
+                <span class="model-status-tag hidden" data-model-status="sd-v1-4"></span>
+                <span class="model-year">AUG ’22</span>
+              </span>
             </div>
             <div class="model-meta">First public checkpoint · 512px</div>
           </button>
@@ -308,12 +317,12 @@
             <span class="compare-tag tag-before">BEFORE</span>
             <span class="compare-tag tag-after">AFTER</span>
           </div>
+        </div>
 
-          <div class="stage-hud hidden" id="stageHud">
-            <span class="hud-dot"></span>
-            <span id="stageStatusText">Initializing…</span>
-            <span class="mono" id="stageTimer">0.0s</span>
-          </div>
+        <div class="stage-hud hidden" id="stageHud">
+          <span class="hud-dot"></span>
+          <span id="stageStatusText">Initializing…</span>
+          <span class="mono" id="stageTimer">0.0s</span>
         </div>
       </div>
 
